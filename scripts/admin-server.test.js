@@ -332,14 +332,23 @@ test('uses GitHub OAuth and signed, secure session cookies', async t => {
     const css = await adminRequest('/admin/admin.css');
     const javascript = await adminRequest('/admin/admin.js');
     const javascriptSource = await javascript.text();
+    const legacyLogin = await adminRequest('/admin/login.html', {
+      redirect: 'manual'
+    });
 
     assert.match(html, /href="\/admin\/admin\.css"/);
     assert.match(html, /src="\/admin\/admin\.js"/);
+    assert.match(html, /id="login" class="card login-card"/);
+    assert.match(html, /Sign in with your authorized GitHub account/);
+    assert.match(html, /id="loginError"[^>]*aria-live="polite"/);
     assert.match(html, /id="adminIdentity"/);
     assert.match(html, /id="withdrawTarget"/);
     assert.match(javascriptSource, /withdrawTarget/);
+    assert.doesNotMatch(javascriptSource, /\/admin\/login\.html/);
     assert.equal(css.status, 200);
     assert.equal(javascript.status, 200);
+    assert.equal(legacyLogin.status, 302);
+    assert.equal(legacyLogin.headers.get('location'), '/admin');
   });
 
   await t.test('accepts a valid signed session', async () => {

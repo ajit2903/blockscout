@@ -24,6 +24,16 @@ body {
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
 }
 
+.login-card {
+  max-width: 400px;
+  margin: max(40px, 12vh) auto 20px;
+  text-align: center;
+}
+
+.login-card .button {
+  width: 100%;
+}
+
 .header {
   display: flex;
   justify-content: space-between;

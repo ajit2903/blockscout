@@ -36,8 +36,10 @@ document.querySelector('#logout').addEventListener('click', async () => {
     await request(`${api}/logout`, {
       method: 'POST'
     });
+  } catch (error) {
+    loginError.textContent = error.message;
   } finally {
-    window.location.replace('/admin/login.html');
+    showLogin();
   }
 });
 
@@ -79,7 +81,7 @@ async function refreshDashboard() {
     showPanel();
   } catch (error) {
     if (error.message === 'Authentication required') {
-      window.location.replace('/admin/login.html');
+      showLogin();
       return;
     }
 
@@ -112,7 +114,7 @@ document
       result.textContent = JSON.stringify(block, null, 2);
     } catch (error) {
       if (error.message === 'Authentication required') {
-        window.location.replace('/admin/login.html');
+        showLogin();
         return;
       }
 
@@ -144,7 +146,7 @@ document
       result.textContent = JSON.stringify(transaction, null, 2);
     } catch (error) {
       if (error.message === 'Authentication required') {
-        window.location.replace('/admin/login.html');
+        showLogin();
         return;
       }
 
@@ -174,7 +176,7 @@ document
       result.textContent = `Result:\n${JSON.stringify(response.result, null, 2)}\n\nLogs:\n${response.logs.join('\n')}`;
     } catch (error) {
       if (error.message === 'Authentication required') {
-        window.location.replace('/admin/login.html');
+        showLogin();
         return;
       }
       result.textContent = error.message;
@@ -206,7 +208,7 @@ document
       result.textContent = `Result:\n${JSON.stringify(response.result, null, 2)}\n\nLogs:\n${response.logs.join('\n')}`;
     } catch (error) {
       if (error.message === 'Authentication required') {
-        window.location.replace('/admin/login.html');
+        showLogin();
         return;
       }
       result.textContent = error.message;
@@ -241,7 +243,7 @@ document
       result.textContent = `Result:\n${JSON.stringify(response.result, null, 2)}\n\nLogs:\n${response.logs.join('\n')}`;
     } catch (error) {
       if (error.message === 'Authentication required') {
-        window.location.replace('/admin/login.html');
+        showLogin();
         return;
       }
       result.textContent = error.message;
@@ -279,7 +281,7 @@ document
       result.textContent = `Result:\n${JSON.stringify(response.result, null, 2)}\n\nLogs:\n${response.logs.join('\n')}`;
     } catch (error) {
       if (error.message === 'Authentication required') {
-        window.location.replace('/admin/login.html');
+        showLogin();
         return;
       }
       result.textContent = error.message;

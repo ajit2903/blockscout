@@ -3,21 +3,21 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Ethereum Admin</title>
+    <title>Blockscout Admin</title>
     <link rel="stylesheet" href="/admin/admin.css">
   </head>
 
   <body>
     <main class="container">
-      <section id="login" class="card">
-        <h1>Ethereum Admin</h1>
-        <p class="muted">Secure blockchain administration</p>
+      <section id="login" class="card login-card">
+        <h1>Blockscout Admin</h1>
+        <p class="muted">Sign in with your authorized GitHub account.</p>
 
         <a class="button github" href="/api/admin/login">
-          Sign in with GitHub
+          Login with GitHub
         </a>
 
-        <p id="loginError" class="error"></p>
+        <p id="loginError" class="error" role="status" aria-live="polite"></p>
       </section>
 
       <section id="panel" hidden>

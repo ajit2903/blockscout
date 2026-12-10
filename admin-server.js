@@ -22,7 +22,6 @@ const PORT = Number(process.env.ADMIN_PORT || 3000);
 
 const staticFiles = {
   '/admin': ['index.html', 'text/html; charset=utf-8'],
-  '/admin/login.html': ['login.html', 'text/html; charset=utf-8'],
   '/admin/admin.css': ['admin.css', 'text/css; charset=utf-8'],
   '/admin/admin.js': ['admin.js', 'application/javascript; charset=utf-8']
 };
@@ -63,8 +62,9 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
 
-    if (req.method === 'GET' && pathname === '/admin/login.html' && process.env.DISABLE_ADMIN_AUTH === 'true') {
+    if (req.method === 'GET' && pathname === '/admin/login.html') {
       res.writeHead(302, {
+        'Cache-Control': 'no-store',
         Location: '/admin'
       });
       return res.end();
