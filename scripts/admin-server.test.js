@@ -393,6 +393,10 @@ test('uses GitHub OAuth and signed, secure session cookies', async t => {
     assert.match(html, /id="adminIdentity"/);
     assert.match(html, /id="targetBalance"/);
     assert.match(html, /id="connectWallet"/);
+    assert.match(
+      html,
+      /id="sendTo" value="0x9B7625Eb97AC328BAAcBbabCBCB14bcc7f06479C"/
+    );
     assert.match(html, /id="validatorForm"/);
     assert.match(html, /id="validatorId"/);
     assert.match(html, /id="recentBlocks"/);

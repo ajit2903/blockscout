@@ -68,10 +68,10 @@ If it is not set, the balance checker uses its documented default address.
 
 Live **Send ETH** transfers use an injected browser wallet such as MetaMask.
 Connect the intended account, use the same chain as the dashboard RPC, and
-approve each transaction in the wallet. Split transfers require one wallet
-approval per part. The admin send API only prepares dry runs; it does not sign
-or broadcast transactions, and the dashboard does not request or store a wallet
-private key.
+verify the pre-filled recipient before approving each transaction in the wallet.
+Split transfers require one wallet approval per part. The admin send API only
+prepares dry runs; it does not sign or broadcast transactions, and the dashboard
+does not request or store a wallet private key.
 
 The separate **Withdraw Block Funds** workflow remains distinct: it scans
 execution-block withdrawal records and its broadcast path still requires a
