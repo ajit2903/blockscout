@@ -14,6 +14,7 @@ const {
   transaction,
   checkBalance,
   checkBlocks,
+  validators,
   sendEth,
   withdraw
 } = require('./lib/admin-service');
@@ -23,7 +24,11 @@ const PORT = Number(process.env.ADMIN_PORT || 3000);
 const staticFiles = {
   '/admin': ['index.html', 'text/html; charset=utf-8'],
   '/admin/admin.css': ['admin.css', 'text/css; charset=utf-8'],
-  '/admin/admin.js': ['admin.js', 'application/javascript; charset=utf-8']
+  '/admin/admin.js': ['admin.js', 'application/javascript; charset=utf-8'],
+  '/admin/wallet-transfer.js': [
+    'wallet-transfer.js',
+    'application/javascript; charset=utf-8'
+  ]
 };
 
 async function serveStatic(res, filename, contentType) {
@@ -109,6 +114,10 @@ const server = http.createServer(async (req, res) => {
       return await checkBlocks(req, res);
     }
 
+    if (pathname === '/api/admin/validators') {
+      return await validators(req, res);
+    }
+
     if (pathname === '/api/admin/send-eth') {
       return await sendEth(req, res);
     }
@@ -136,7 +145,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, '127.0.0.1', () => {
   console.log(
     `Admin panel running on http://localhost:${PORT}/admin`
   );

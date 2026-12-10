@@ -37,6 +37,7 @@ async function checkBalance (config, dependencies = ethers, logger = console) {
   logger.log(`Balance: ${balanceEth} ETH (${balanceWei.toString()} Wei)`)
   
   return {
+    targetAddress: config.targetAddress,
     balanceWei,
     balanceEth
   }

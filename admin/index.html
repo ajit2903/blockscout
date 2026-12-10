@@ -53,6 +53,12 @@
             <span>Latest Block</span>
             <strong id="latestBlock">—</strong>
           </article>
+
+          <article class="stat">
+            <span>Configured Target Balance</span>
+            <strong id="targetBalance">Loading...</strong>
+            <small id="targetBalanceAddress" class="muted"></small>
+          </article>
         </section>
 
         <section class="card">
@@ -145,16 +151,27 @@
         </section>
 
         <section class="card">
-          <h2>Send ETH (Reroute transaction)</h2>
+          <h2>Beacon Validator Lookup</h2>
+          <p class="muted">Look up one validator by index or public key using the configured Beacon API.</p>
+          <form id="validatorForm" class="row">
+            <input id="validatorId" placeholder="Validator index or 0x public key" required>
+            <button type="submit">Look up</button>
+          </form>
+          <pre id="validatorResult"></pre>
+        </section>
+
+        <section class="card">
+          <h2>Send ETH</h2>
+          <p class="muted">Each live transaction is signed and approved in your connected browser wallet. The dashboard does not receive your private key.</p>
+          <div class="row wallet-row">
+            <button id="connectWallet" type="button">Connect wallet</button>
+            <span id="walletStatus" class="muted" role="status" aria-live="polite">Not connected</span>
+          </div>
           <form id="sendEthForm">
             <div class="row" style="margin-bottom: 12px;">
               <input id="sendTo" placeholder="Recipient address (TO_ADDRESS)" required>
               <input id="sendAmount" placeholder="Amount in ETH" required>
               <input id="sendChainId" type="number" min="1" placeholder="Chain ID" required>
-            </div>
-            <div class="row" style="margin-bottom: 12px;">
-              <input id="sendPrivateKey" type="password" placeholder="Private Key (required for broadcast)">
-              <input id="sendConfirm" placeholder="CONFIRM_TRANSACTION message (if broadcast)">
             </div>
             <div class="row" style="margin-bottom: 12px;">
               <input id="sendPartSize" placeholder="Part size in ETH (optional)">
@@ -164,7 +181,7 @@
               </select>
               <select id="sendBroadcast" style="flex: 1; padding: 12px; border: 1px solid #cbd2d9; border-radius: 8px;">
                 <option value="false">Dry Run (No Broadcast)</option>
-                <option value="true">Broadcast</option>
+                <option value="true">Wallet approval (live)</option>
               </select>
             </div>
             <button type="submit" style="width: 100%;">Send ETH</button>
@@ -213,6 +230,7 @@
       </section>
     </main>
 
+    <script src="/admin/wallet-transfer.js"></script>
     <script src="/admin/admin.js"></script>
   </body>
 </html>

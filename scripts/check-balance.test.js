@@ -48,6 +48,7 @@ test('queries getBalance and logs the balance', async () => {
 
   const result = await main(VALID_ENV, deps, logger)
   
+  assert.equal(result.targetAddress, '0x06EE840642a33367ee59fCA237F270d5119d1356')
   assert.equal(result.balanceWei, 1000000000000000000n)
   assert.equal(result.balanceEth, '1')
   

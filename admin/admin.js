@@ -5,6 +5,9 @@ const login = document.querySelector('#login');
 const panel = document.querySelector('#panel');
 const loginError = document.querySelector('#loginError');
 const api = '/api/admin';
+let walletAccount = null;
+let walletChainId = null;
+let dashboardChainId = null;
 
 async function request(url, options = {}) {
   const response = await fetch(url, {
@@ -29,6 +32,90 @@ function showPanel() {
 function showLogin() {
   login.hidden = false;
   panel.hidden = true;
+}
+
+function updateWalletStatus(message) {
+  const status = document.querySelector('#walletStatus');
+
+  if (message) {
+    status.textContent = message;
+  } else if (!window.ethereum || typeof window.ethereum.request !== 'function') {
+    status.textContent = 'No compatible browser wallet detected';
+  } else if (!walletAccount) {
+    status.textContent = 'Not connected';
+  } else {
+    status.textContent = `Connected: ${walletAccount} (chain ${walletChainId || 'unknown'})`;
+  }
+}
+
+async function connectWallet() {
+  if (!window.ethereum || typeof window.ethereum.request !== 'function') {
+    throw new Error('Install or open a browser wallet such as MetaMask');
+  }
+
+  const accounts = await window.ethereum.request({
+    method: 'eth_requestAccounts'
+  });
+  if (!Array.isArray(accounts) || !accounts[0]) {
+    throw new Error('No wallet account was selected');
+  }
+
+  walletAccount = accounts[0];
+  walletChainId = await window.ethereum.request({ method: 'eth_chainId' });
+  updateWalletStatus();
+}
+
+document.querySelector('#connectWallet').addEventListener('click', async () => {
+  updateWalletStatus('Connecting wallet...');
+
+  try {
+    await connectWallet();
+  } catch (error) {
+    updateWalletStatus(error.message);
+  }
+});
+
+if (window.ethereum && typeof window.ethereum.on === 'function') {
+  window.ethereum.on('accountsChanged', accounts => {
+    walletAccount = Array.isArray(accounts) && accounts.length > 0
+      ? accounts[0]
+      : null;
+    updateWalletStatus();
+  });
+
+  window.ethereum.on('chainChanged', chainId => {
+    walletChainId = chainId;
+    updateWalletStatus();
+  });
+}
+
+async function refreshTargetBalance() {
+  const balance = document.querySelector('#targetBalance');
+  const address = document.querySelector('#targetBalanceAddress');
+
+  balance.textContent = 'Loading...';
+  address.textContent = '';
+
+  try {
+    const response = await request(`${api}/check-balance`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ mockRpc: 'false' })
+    });
+
+    balance.textContent = `${response.result.balanceEth} ETH`;
+    address.textContent = response.result.targetAddress;
+  } catch (error) {
+    if (error.message === 'Authentication required') {
+      showLogin();
+      return;
+    }
+
+    balance.textContent = 'Unavailable';
+    address.textContent = error.message;
+  }
 }
 
 document.querySelector('#logout').addEventListener('click', async () => {
@@ -60,6 +147,12 @@ async function refreshDashboard() {
     document.querySelector('#latestBlock').textContent =
       data.network.latestBlock.toLocaleString();
 
+    dashboardChainId = data.network.chainId;
+    const sendChainId = document.querySelector('#sendChainId');
+    if (!sendChainId.value && Number.isSafeInteger(dashboardChainId)) {
+      sendChainId.value = String(dashboardChainId);
+    }
+
     document.querySelector('#client').textContent =
       data.network.clientVersion;
 
@@ -79,6 +172,7 @@ async function refreshDashboard() {
     }
 
     showPanel();
+    void refreshTargetBalance();
   } catch (error) {
     if (error.message === 'Authentication required') {
       showLogin();
@@ -216,37 +310,113 @@ document
   });
 
 document
-  .querySelector('#sendEthForm')
+  .querySelector('#validatorForm')
   .addEventListener('submit', async event => {
     event.preventDefault();
-    const result = document.querySelector('#sendEthResult');
-    result.textContent = 'Sending ETH...';
+    const result = document.querySelector('#validatorResult');
+    result.textContent = 'Looking up validator...';
 
     try {
-      const response = await request(`${api}/send-eth`, {
+      const response = await request(`${api}/validators`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          toAddress: document.querySelector('#sendTo').value.trim(),
-          amountEth: document.querySelector('#sendAmount').value.trim(),
-          chainId: document.querySelector('#sendChainId').value,
-          privateKey: document.querySelector('#sendPrivateKey').value.trim() || undefined,
-          confirmTransaction: document.querySelector('#sendConfirm').value.trim() || undefined,
-          partSizeEth: document.querySelector('#sendPartSize').value.trim() || undefined,
-          mockRpc: document.querySelector('#sendMockRpc').value,
-          broadcast: document.querySelector('#sendBroadcast').value === 'true'
+          validatorId: document.querySelector('#validatorId').value.trim()
         })
       });
 
-      result.textContent = `Result:\n${JSON.stringify(response.result, null, 2)}\n\nLogs:\n${response.logs.join('\n')}`;
+      result.textContent = JSON.stringify(response.result, null, 2);
     } catch (error) {
       if (error.message === 'Authentication required') {
         showLogin();
         return;
       }
+
       result.textContent = error.message;
+    }
+  });
+
+document
+  .querySelector('#sendEthForm')
+  .addEventListener('submit', async event => {
+    event.preventDefault();
+    const result = document.querySelector('#sendEthResult');
+    const transfer = {
+      toAddress: document.querySelector('#sendTo').value.trim(),
+      amountEth: document.querySelector('#sendAmount').value.trim(),
+      chainId: document.querySelector('#sendChainId').value,
+      partSizeEth: document.querySelector('#sendPartSize').value.trim() || undefined,
+      mockRpc: document.querySelector('#sendMockRpc').value
+    };
+    const broadcast = document.querySelector('#sendBroadcast').value === 'true';
+
+    try {
+      if (!broadcast) {
+        result.textContent = 'Preparing dry run...';
+        const response = await request(`${api}/send-eth`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ ...transfer, broadcast: false })
+        });
+
+        result.textContent = `Result:\n${JSON.stringify(response.result, null, 2)}\n\nLogs:\n${response.logs.join('\n')}`;
+        return;
+      }
+
+      if (transfer.mockRpc === 'true') {
+        throw new Error('Wallet transfers require Live RPC mode');
+      }
+
+      if (
+        !Number.isSafeInteger(dashboardChainId) ||
+        Number(transfer.chainId) !== dashboardChainId
+      ) {
+        throw new Error(`Chain ID must match the dashboard RPC (${dashboardChainId || 'unavailable'})`);
+      }
+
+      if (!window.ethereum || typeof window.ethereum.request !== 'function') {
+        throw new Error('Connect a compatible browser wallet before sending');
+      }
+
+      if (!walletAccount) {
+        throw new Error('Click Connect wallet and select the account to send from');
+      }
+
+      const transactions = window.AdminWalletTransfer.buildTransactions({
+        toAddress: transfer.toAddress,
+        amountEth: transfer.amountEth,
+        partSizeEth: transfer.partSizeEth
+      });
+
+      result.textContent =
+        `Prepared ${transactions.length} transaction(s). Review and approve each one in your wallet...`;
+      const hashes = await window.AdminWalletTransfer.sendTransactions(
+        window.ethereum,
+        walletAccount,
+        transfer.chainId,
+        transactions,
+        (hash, index, total) => {
+          result.textContent =
+            `Wallet submitted ${index} of ${total}: ${hash}`;
+        }
+      );
+
+      result.textContent =
+        `Submitted ${hashes.length} transaction(s). Confirmations may still be pending:\n${hashes.join('\n')}`;
+    } catch (error) {
+      if (error.message === 'Authentication required') {
+        showLogin();
+        return;
+      }
+
+      const submittedHashes = error.submittedHashes || [];
+      result.textContent = submittedHashes.length > 0
+        ? `${error.message}\nSubmitted transaction hashes:\n${submittedHashes.join('\n')}`
+        : error.message;
     }
   });
 

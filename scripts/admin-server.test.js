@@ -19,6 +19,9 @@ let oauthUserId = 123456;
 let oauthUrl;
 let rpcServer;
 let rpcUrl;
+let beaconServer;
+let beaconUrl;
+let beaconRequests = [];
 
 test('exports every dashboard action as a Vercel API route', () => {
   const adminService = require('../lib/admin-service');
@@ -31,6 +34,7 @@ test('exports every dashboard action as a Vercel API route', () => {
     logout: 'logout',
     'send-eth': 'sendEth',
     transaction: 'transaction',
+    validators: 'validators',
     withdraw: 'withdraw'
   };
 
@@ -74,6 +78,7 @@ async function startAdmin(envOverrides = {}) {
       GITHUB_CLIENT_ID: 'test-client-id',
       GITHUB_CLIENT_SECRET: 'test-client-secret',
       GITHUB_TOKEN_URL: `${oauthUrl}/login/oauth/access_token`,
+      BEACON_API_URL: beaconUrl,
       ...envOverrides
     },
     stdio: ['ignore', 'pipe', 'pipe']
@@ -236,6 +241,35 @@ before(async () => {
   const rpcPort = await listen(rpcServer);
   rpcUrl = `http://127.0.0.1:${rpcPort}`;
 
+  beaconServer = http.createServer((req, res) => {
+    beaconRequests.push(req.url);
+    const validatorId = decodeURIComponent(
+      new URL(req.url, 'http://localhost').pathname.split('/').at(-1)
+    );
+
+    res.writeHead(validatorId === '404' ? 404 : 200, {
+      'Content-Type': 'application/json'
+    });
+    res.end(
+      JSON.stringify(
+        validatorId === '404'
+          ? { code: 404, message: 'Not Found' }
+          : {
+              data: {
+                index: validatorId,
+                status: 'active_ongoing',
+                validator: {
+                  pubkey: '0x' + 'ab'.repeat(48)
+                }
+              }
+            }
+      )
+    );
+  });
+
+  const beaconPort = await listen(beaconServer);
+  beaconUrl = `http://127.0.0.1:${beaconPort}`;
+
   await startAdmin();
 });
 
@@ -248,6 +282,10 @@ after(async () => {
 
   if (rpcServer) {
     await new Promise(resolve => rpcServer.close(resolve));
+  }
+
+  if (beaconServer) {
+    await new Promise(resolve => beaconServer.close(resolve));
   }
 });
 
@@ -332,21 +370,32 @@ test('uses GitHub OAuth and signed, secure session cookies', async t => {
     const css = await adminRequest('/admin/admin.css');
     const javascript = await adminRequest('/admin/admin.js');
     const javascriptSource = await javascript.text();
+    const walletTransfer = await adminRequest('/admin/wallet-transfer.js');
+    const walletTransferSource = await walletTransfer.text();
     const legacyLogin = await adminRequest('/admin/login.html', {
       redirect: 'manual'
     });
 
     assert.match(html, /href="\/admin\/admin\.css"/);
+    assert.match(html, /src="\/admin\/wallet-transfer\.js"/);
     assert.match(html, /src="\/admin\/admin\.js"/);
     assert.match(html, /id="login" class="card login-card"/);
     assert.match(html, /Sign in with your authorized GitHub account/);
     assert.match(html, /id="loginError"[^>]*aria-live="polite"/);
     assert.match(html, /id="adminIdentity"/);
+    assert.match(html, /id="targetBalance"/);
+    assert.match(html, /id="connectWallet"/);
+    assert.match(html, /id="validatorForm"/);
+    assert.match(html, /id="validatorId"/);
+    assert.doesNotMatch(html, /id="sendPrivateKey"|id="sendConfirm"/);
     assert.match(html, /id="withdrawTarget"/);
     assert.match(javascriptSource, /withdrawTarget/);
+    assert.match(javascriptSource, /AdminWalletTransfer\.sendTransactions/);
+    assert.match(walletTransferSource, /eth_sendTransaction/);
     assert.doesNotMatch(javascriptSource, /\/admin\/login\.html/);
     assert.equal(css.status, 200);
     assert.equal(javascript.status, 200);
+    assert.equal(walletTransfer.status, 200);
     assert.equal(legacyLogin.status, 302);
     assert.equal(legacyLogin.headers.get('location'), '/admin');
   });
@@ -399,6 +448,10 @@ test('uses GitHub OAuth and signed, secure session cookies', async t => {
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.ok(body.result);
+    assert.equal(
+      body.result.targetAddress,
+      '0x06EE840642a33367ee59fCA237F270d5119d1356'
+    );
     assert.ok(Array.isArray(body.logs));
   });
 
@@ -432,6 +485,71 @@ test('uses GitHub OAuth and signed, secure session cookies', async t => {
     );
   });
 
+  await t.test('looks up Beacon validators by index or public key', async () => {
+    beaconRequests = [];
+    const response = await adminRequest('/api/admin/validators', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: cookie
+      },
+      body: JSON.stringify({ validatorId: '123' })
+    });
+
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.result.index, '123');
+    assert.equal(body.result.status, 'active_ongoing');
+    assert.equal(
+      beaconRequests.at(-1),
+      '/eth/v1/beacon/states/head/validators/123'
+    );
+
+    const publicKey = '0x' + 'ab'.repeat(48);
+    const publicKeyResponse = await adminRequest('/api/admin/validators', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: cookie
+      },
+      body: JSON.stringify({ validatorId: publicKey })
+    });
+
+    assert.equal(publicKeyResponse.status, 200);
+    assert.equal(
+      beaconRequests.at(-1),
+      `/eth/v1/beacon/states/head/validators/${publicKey}`
+    );
+  });
+
+  await t.test('validates Beacon validator IDs and reports missing validators', async () => {
+    for (const validatorId of [
+      'not-an-index-or-pubkey',
+      '18446744073709551616'
+    ]) {
+      const invalid = await adminRequest('/api/admin/validators', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: cookie
+        },
+        body: JSON.stringify({ validatorId })
+      });
+      assert.equal(invalid.status, 400);
+    }
+
+    const missing = await adminRequest('/api/admin/validators', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: cookie
+      },
+      body: JSON.stringify({ validatorId: '404' })
+    });
+    assert.equal(missing.status, 404);
+    assert.deepEqual(await missing.json(), { error: 'Validator not found' });
+  });
+
   await t.test('handles send-eth through the API route', async () => {
     const response = await adminRequest('/api/admin/send-eth', {
       method: 'POST',
@@ -451,6 +569,28 @@ test('uses GitHub OAuth and signed, secure session cookies', async t => {
     const body = await response.json();
     assert.ok(body.result);
     assert.ok(Array.isArray(body.logs));
+  });
+
+  await t.test('rejects server-side broadcasts through the admin API', async () => {
+    const response = await adminRequest('/api/admin/send-eth', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: cookie
+      },
+      body: JSON.stringify({
+        broadcast: true,
+        mockRpc: 'true',
+        toAddress: '0x06ee840642a33367ee59fca237f270d5119d1356',
+        amountEth: '1',
+        chainId: 1
+      })
+    });
+
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), {
+      error: 'Server-side broadcasts are disabled; use the connected browser wallet'
+    });
   });
 
   await t.test('handles withdraw through the API route', async () => {
