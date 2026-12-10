@@ -53,12 +53,14 @@ defmodule Indexer.Prometheus.Instrumenter do
 
   # metrics of indexing monitor
   @gauge [name: :missing_blocks_count, help: "Number of blocks missing in the chain"]
+  @gauge [name: :refetch_needed_blocks_count, help: "Number of consensus blocks that require refetch"]
   @gauge [
     name: :missing_internal_transactions_count,
     help: "Number of blocks with not yet fetched internal transactions"
   ]
   @gauge [name: :missing_current_token_balances_count, help: "Number of missing current token balances"]
   @gauge [name: :missing_archival_token_balances_count, help: "Number of missing token balances in history"]
+  @gauge [name: :missing_address_native_coin_balances_count, help: "Number of missing address native coin balances"]
   @gauge [name: :unfetched_token_instances_count, help: "Number of unfetched token instances"]
   @gauge [name: :failed_token_instances_metadata_count, help: "Number of failed token instances metadata"]
   @gauge [name: :token_instances_not_uploaded_to_cdn_count, help: "Token instances not uploaded to CDN"]
@@ -225,6 +227,12 @@ defmodule Indexer.Prometheus.Instrumenter do
   def missing_blocks_count(value), do: Gauge.set([name: :missing_blocks_count], value)
 
   @doc """
+  Defines the metric for the number of consensus blocks that require refetch.
+  """
+  @spec refetch_needed_blocks_count(integer()) :: :ok
+  def refetch_needed_blocks_count(value), do: Gauge.set([name: :refetch_needed_blocks_count], value)
+
+  @doc """
   Defines the metric for the number of blocks with not yet fetched internal transactions.
   """
   @spec missing_internal_transactions_count(integer()) :: :ok
@@ -236,6 +244,13 @@ defmodule Indexer.Prometheus.Instrumenter do
   @spec missing_current_token_balances_count(integer()) :: :ok
   def missing_current_token_balances_count(value),
     do: Gauge.set([name: :missing_current_token_balances_count], value)
+
+  @doc """
+  Defines the metric for the number of missing address native coin balances.
+  """
+  @spec missing_address_native_coin_balances_count(integer()) :: :ok
+  def missing_address_native_coin_balances_count(value),
+    do: Gauge.set([name: :missing_address_native_coin_balances_count], value)
 
   @doc """
   Defines the metric for the number of missing token balances in history.

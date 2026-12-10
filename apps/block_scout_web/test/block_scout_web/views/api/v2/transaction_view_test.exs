@@ -1,5 +1,7 @@
 defmodule BlockScoutWeb.API.V2.TransactionViewTest do
-  use BlockScoutWeb.ConnCase, async: true
+  use BlockScoutWeb.ConnCase, async: false
+
+  import ExUnit.CaptureLog
 
   alias BlockScoutWeb.API.V2.TransactionView
   alias Ecto.Association.NotLoaded

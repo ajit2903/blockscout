@@ -253,7 +253,8 @@ defmodule Explorer.Chain.Beacon.Deposit do
   - A list of deposit event logs with the following fields:
     - Log fields: `first_topic`, `second_topic`, `third_topic`,
       `fourth_topic`, `data`, `index`, `block_number`, `block_hash`,
-      `transaction_hash`.
+      `transaction_hash`. `data` is filled from `compressed_data` for logs
+      stored in the compressed format.
     - Transaction fields: `from_address_hash`, `block_timestamp`.
   """
   @spec get_logs_with_deposits(
@@ -265,7 +266,9 @@ defmodule Explorer.Chain.Beacon.Deposit do
         ) :: [
           %{
             first_topic: Hash.Full.t(),
+            first_topic_id: integer(),
             data: Data.t(),
+            compressed_data: Data.t() | nil,
             index: non_neg_integer(),
             block_number: non_neg_integer(),
             block_hash: Hash.Full.t(),

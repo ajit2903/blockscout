@@ -344,4 +344,21 @@ defmodule Explorer.Chain.TokenTransferTest do
       assert result == [valid_transaction.hash]
     end
   end
+
+  # Inserts a log in the format used since v12: `address_hash` and `first_topic`
+  # are kept only in `address_id` and `first_topic_id`.
+  defp insert_optimized_log(address, first_topic) do
+    insert(:log,
+      address: address,
+      address_hash: nil,
+      first_topic: nil,
+      first_topic_id: LogFirstTopic.find_or_create(first_topic).id
+    )
+  end
+
+  # Inserts a log not processed by the `fill_logs_optimized_fields` migration
+  # yet: its address is kept only in `address_hash`.
+  defp insert_legacy_address_log(address, first_topic) do
+    insert(:log, address: address, address_mapping: nil, first_topic: first_topic)
+  end
 end
