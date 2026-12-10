@@ -201,6 +201,5 @@ defmodule Explorer.Chain.Beacon.DepositTest do
                )
                |> Enum.map(& &1.transaction_hash)
     end
-
   end
 end

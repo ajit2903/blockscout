@@ -1,5 +1,7 @@
 defmodule Explorer.Factory do
   use ExMachina.Ecto, repo: Explorer.Repo
+  use Utils.CompileTimeEnvHelper, chain_type: [:explorer, :chain_type]
+  use Utils.RuntimeEnvHelper, chain_type: [:explorer, :chain_type]
 
   require Ecto.Query
 
@@ -21,10 +23,10 @@ defmodule Explorer.Factory do
   }
 
   alias Explorer.Admin.Administrator
+  alias Explorer.Chain.Arbitrum.RollupBlockConfirmation, as: ArbitrumRollupBlockConfirmation
   alias Explorer.Chain.Beacon.{Blob, BlobTransaction}
   alias Explorer.Chain.Block.{EmissionReward, Range, Reward}
   alias Explorer.Chain.Stability.Validator, as: ValidatorStability
-  alias Explorer.Chain.Celo.PendingEpochBlockOperation, as: CeloPendingEpochBlockOperation
 
   alias Explorer.Chain.{
     Address,
@@ -35,7 +37,6 @@ defmodule Explorer.Factory do
     Block,
     ContractMethod,
     Data,
-    DecompiledSmartContract,
     Hash,
     InternalTransaction,
     Log,
@@ -59,7 +60,7 @@ defmodule Explorer.Factory do
   alias Explorer.Market.MarketHistory
   alias Explorer.Repo
 
-  alias Explorer.Utility.{MissingBalanceOfToken, MissingBlockRange}
+  alias Explorer.Utility.{AddressIdToAddressHash, LogFirstTopic, MissingBalanceOfToken, MissingBlockRange}
 
   alias Ueberauth.Strategy.Auth0
   alias Ueberauth.Auth.Info
@@ -188,7 +189,7 @@ defmodule Explorer.Factory do
   end
 
   def tag_transaction_db_factory(%{user: user}) do
-    %TagTransaction{name: sequence("name"), tx_hash: insert(:transaction).hash, identity_id: user.id}
+    %TagTransaction{name: sequence("name"), transaction_hash: insert(:transaction).hash, identity_id: user.id}
   end
 
   def address_to_tag_factory do
@@ -1039,7 +1040,7 @@ defmodule Explorer.Factory do
     contract_code_info = contract_code_info()
 
     {:ok, data} = Explorer.Chain.Data.cast(contract_code_info.bytecode)
-    bytecode_md5 = Helper.contract_code_md5(data.bytes)
+    bytecode_md5 = Helper.md5(data.bytes)
 
     %SmartContract{
       address_hash: insert(:address, contract_code: contract_code_info.bytecode, verified: true).hash,
@@ -1050,7 +1051,7 @@ defmodule Explorer.Factory do
       abi: contract_code_info.abi,
       contract_code_md5: bytecode_md5,
       verified_via_sourcify: Enum.random([true, false]),
-      is_vyper_contract: Enum.random([true, false]),
+      language: Enum.random([:solidity, :vyper]),
       verified_via_eth_bytecode_db: Enum.random([true, false]),
       verified_via_verifier_alliance: Enum.random([true, false])
     }
@@ -1062,16 +1063,6 @@ defmodule Explorer.Factory do
 
   def unique_smart_contract_factory do
     Map.replace(smart_contract_factory(), :name, sequence("SimpleStorage"))
-  end
-
-  def decompiled_smart_contract_factory do
-    contract_code_info = contract_code_info()
-
-    %DecompiledSmartContract{
-      address_hash: insert(:address, contract_code: contract_code_info.bytecode, decompiled: true).hash,
-      decompiler_version: "test_decompiler",
-      decompiled_source_code: contract_code_info.source_code
-    }
   end
 
   def proxy_implementation_factory do
@@ -1303,8 +1294,8 @@ defmodule Explorer.Factory do
       chain_id: 1,
       address: address_hash(),
       nonce: Enum.random(0..1_000),
-      r: Decimal.new(sequence(:signed_authorization_r, & &1) + 1),
-      s: Decimal.new(sequence(:signed_authorization_s, & &1) + 1),
+      r: Decimal.new(Kernel.+(sequence(:signed_authorization_r, & &1), 1)),
+      s: Decimal.new(Kernel.+(sequence(:signed_authorization_s, & &1), 1)),
       v: Enum.random(0..1),
       authority: address_hash()
     }
@@ -1372,10 +1363,6 @@ defmodule Explorer.Factory do
       address_hash: address.hash,
       state: Enum.random(0..2)
     }
-  end
-
-  def celo_pending_epoch_block_operation_factory do
-    %CeloPendingEpochBlockOperation{}
   end
 
   # A confirmation of the rollup blocks up to `top`. Callers must supply `:top`.

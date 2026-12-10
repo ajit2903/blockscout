@@ -5,8 +5,6 @@ defmodule Explorer.Repo.Migrations.AddBlockNumberIndexToTransactions do
   @disable_migration_lock true
 
   def change do
-    create_if_not_exists(
-      index(:transactions, [:block_number], concurrently: true)
-    )
+    create_if_not_exists(index(:transactions, [:block_number], concurrently: true))
   end
 end

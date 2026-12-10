@@ -45,6 +45,7 @@ defmodule Explorer.ChainTest do
 
     test "excludes collated transaction" do
       address = insert(:address)
+
       :transaction
       |> insert(from_address: address)
       |> with_block()
@@ -119,10 +120,12 @@ defmodule Explorer.ChainTest do
     test "excludes reorg transaction" do
       address = insert(:address)
       block = insert(:block, consensus: false)
+
       transaction =
         :transaction
         |> insert(from_address: address)
         |> with_block(block)
+
       insert(:transaction_fork, hash: transaction.hash, uncle_hash: block.hash)
 
       assert [] == Chain.address_to_transactions(address)
@@ -247,10 +250,12 @@ defmodule Explorer.ChainTest do
     test "excludes reorg transaction that have token transfers for the given address" do
       address = insert(:address)
       block = insert(:block, consensus: false)
+
       transaction =
         :transaction
         |> insert(from_address: address)
         |> with_block(block)
+
       insert(:transaction_fork, hash: transaction.hash, uncle_hash: block.hash)
       insert(:token_transfer, to_address: address, transaction: transaction)
 
@@ -2042,10 +2047,12 @@ defmodule Explorer.ChainTest do
 
     test "excludes reorg transaction" do
       block = insert(:block, consensus: false)
+
       transaction =
         :transaction
         |> insert()
         |> with_block(block)
+
       insert(:transaction_fork, hash: transaction.hash, uncle_hash: block.hash)
 
       assert [] == Chain.recent_collated_transactions()

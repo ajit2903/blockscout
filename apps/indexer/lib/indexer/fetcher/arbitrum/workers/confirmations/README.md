@@ -7,7 +7,7 @@ This directory contains the modules that discover the confirmations of rollup bl
 - **`events.ex`**  
   Fetches the `SendRootUpdated` events of the Arbitrum `Outbox` contract for a range of parent chain blocks. It also parses the hash of the confirmed rollup block from an event.
 
-- **`discovery.ex`**  
+- **`discovery.ex`**
   Reads one window of the parent chain. It prepares the rows of the table of confirmations and the lifecycle transactions. It also prepares the L2-to-L1 messages that become confirmed. It does not write to the database.
 
 - **`tasks.ex`**  

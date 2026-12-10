@@ -103,6 +103,7 @@ defmodule BlockScoutWeb.ViewingTransactionsTest do
 
     test "live update replaces reorg transaction", %{session: session} do
       block = insert(:block, number: 10)
+
       transaction =
         :transaction
         |> insert()
