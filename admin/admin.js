@@ -65,6 +65,62 @@ async function connectWallet() {
   updateWalletStatus();
 }
 
+const DASHBOARD_REFRESH_INTERVAL_MS = 12_000;
+let dashboardRefreshInProgress = false;
+
+function renderRecentBlocks(blocks, error) {
+  const tableBody = document.querySelector('#recentBlocks');
+  const status = document.querySelector('#blocksStatus');
+  tableBody.replaceChildren();
+
+  if (!Array.isArray(blocks) || blocks.length === 0) {
+    const row = tableBody.insertRow();
+    const cell = row.insertCell();
+    cell.colSpan = 4;
+    cell.className = 'muted';
+    cell.textContent = error || 'No recent blocks returned by the RPC.';
+  }
+
+  for (const block of blocks || []) {
+    const row = tableBody.insertRow();
+    const numberCell = row.insertCell();
+    const inspectButton = document.createElement('button');
+    inspectButton.className = 'block-number-button';
+    inspectButton.type = 'button';
+    inspectButton.textContent = block.number.toLocaleString();
+    inspectButton.addEventListener('click', () => {
+      document.querySelector('#blockNumber').value = String(block.number);
+      document.querySelector('#blockForm').requestSubmit();
+      document.querySelector('#blockForm').scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      });
+    });
+    numberCell.append(inspectButton);
+
+    const minedAtCell = row.insertCell();
+    minedAtCell.textContent = Number.isFinite(block.timestamp)
+      ? new Date(block.timestamp * 1000).toLocaleString()
+      : 'Unavailable';
+
+    row.insertCell().textContent = Number.isSafeInteger(block.transactionCount)
+      ? block.transactionCount.toLocaleString()
+      : 'Unavailable';
+
+    const hashCell = row.insertCell();
+    const hash = typeof block.hash === 'string' ? block.hash : '';
+    hashCell.textContent = hash
+      ? `${hash.slice(0, 10)}…${hash.slice(-8)}`
+      : 'Unavailable';
+    hashCell.title = hash;
+  }
+
+  status.textContent = error
+    ? `${error} Last checked ${new Date().toLocaleTimeString()}.`
+    : `Updated ${new Date().toLocaleTimeString()}`;
+  status.classList.toggle('error', Boolean(error));
+}
+
 document.querySelector('#connectWallet').addEventListener('click', async () => {
   updateWalletStatus('Connecting wallet...');
 
@@ -130,7 +186,10 @@ document.querySelector('#logout').addEventListener('click', async () => {
   }
 });
 
-async function refreshDashboard() {
+async function refreshDashboard(options = {}) {
+  if (dashboardRefreshInProgress) return;
+  dashboardRefreshInProgress = true;
+
   try {
     const data = await request(`${api}/dashboard`);
 
@@ -147,6 +206,7 @@ async function refreshDashboard() {
     document.querySelector('#latestBlock').textContent =
       data.network.latestBlock.toLocaleString();
 
+    renderRecentBlocks(data.recentBlocks, data.recentBlocksError);
     dashboardChainId = data.network.chainId;
     const sendChainId = document.querySelector('#sendChainId');
     if (!sendChainId.value && Number.isSafeInteger(dashboardChainId)) {
@@ -172,7 +232,9 @@ async function refreshDashboard() {
     }
 
     showPanel();
-    void refreshTargetBalance();
+    if (options.refreshBalance !== false) {
+      void refreshTargetBalance();
+    }
   } catch (error) {
     if (error.message === 'Authentication required') {
       showLogin();
@@ -180,12 +242,27 @@ async function refreshDashboard() {
     }
 
     document.querySelector('#rpcStatus').textContent = 'ERROR';
+    renderRecentBlocks([], `Live block data unavailable: ${error.message}`);
+  } finally {
+    dashboardRefreshInProgress = false;
   }
 }
 
 document
   .querySelector('#refresh')
   .addEventListener('click', refreshDashboard);
+
+setInterval(() => {
+  if (!document.hidden && !panel.hidden) {
+    void refreshDashboard({ refreshBalance: false });
+  }
+}, DASHBOARD_REFRESH_INTERVAL_MS);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !panel.hidden) {
+    void refreshDashboard({ refreshBalance: false });
+  }
+});
 
 document
   .querySelector('#blockForm')

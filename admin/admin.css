@@ -78,6 +78,53 @@ body {
   margin-bottom: 12px;
 }
 
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.section-heading h2 {
+  margin: 0;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.block-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.block-table th,
+.block-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid #dfe4ea;
+  white-space: nowrap;
+}
+
+.block-table th {
+  color: #68717d;
+  font-size: 13px;
+}
+
+.block-table td:last-child {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.block-number-button {
+  padding: 0;
+  background: none;
+  color: #155eef;
+  font: inherit;
+}
+
 label {
   display: block;
   margin: 16px 0;
@@ -170,7 +217,8 @@ dd {
   }
 
   .header,
-  .row {
+  .row,
+  .section-heading {
     flex-direction: column;
     align-items: stretch;
   }

@@ -72,9 +72,34 @@
             <dd id="syncing">—</dd>
           </dl>
 
-          <button id="refresh">
-            Refresh status
-          </button>
+          <button id="refresh">Refresh status &amp; blocks</button>
+        </section>
+
+        <section class="card">
+          <div class="section-heading">
+            <h2>Live Blocks</h2>
+            <span id="blocksStatus" class="muted" role="status" aria-live="polite">
+              Connecting to RPC...
+            </span>
+          </div>
+          <p class="muted">Latest 10 blocks · updates automatically every 12 seconds.</p>
+          <div class="table-wrap">
+            <table class="block-table">
+              <thead>
+                <tr>
+                  <th scope="col">Block</th>
+                  <th scope="col">Mined at</th>
+                  <th scope="col">Transactions</th>
+                  <th scope="col">Hash</th>
+                </tr>
+              </thead>
+              <tbody id="recentBlocks">
+                <tr>
+                  <td colspan="4" class="muted">Waiting for the first block update...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section class="card">

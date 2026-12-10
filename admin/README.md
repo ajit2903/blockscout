@@ -55,6 +55,12 @@ lookup rather than loading an unbounded response.
 When `DISABLE_ADMIN_AUTH=true`, per-request target-address overrides are denied;
 local development uses the trusted server-side `TARGET_ADDRESS` value instead.
 
+## Live blocks
+
+The dashboard shows the latest 10 blocks from `ETHEREUM_RPC_URL` and refreshes
+the list every 12 seconds while the page is visible. Select a block number to
+open it in the block-inspection form.
+
 ## Balance and ETH transfers
 
 The dashboard displays the live balance of the configured `TARGET_ADDRESS`.

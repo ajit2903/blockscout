@@ -223,10 +223,18 @@ before(async () => {
       res.writeHead(200, {
         'Content-Type': 'application/json'
       });
-      const result =
-        request.method === 'eth_getBlockByNumber'
+      let result = results[request.method];
+      if (request.method === 'eth_getBlockByNumber') {
+        const blockNumber = Number.parseInt(request.params[0], 16);
+        result = blockNumber === 0
           ? { number: request.params[0] }
-          : results[request.method];
+          : {
+              number: request.params[0],
+              hash: `0x${blockNumber.toString(16).padStart(64, '0')}`,
+              timestamp: '0x6553f100',
+              transactions: ['0x' + '1'.repeat(64), '0x' + '2'.repeat(64)]
+            };
+      }
 
       res.end(
         JSON.stringify({
@@ -387,6 +395,8 @@ test('uses GitHub OAuth and signed, secure session cookies', async t => {
     assert.match(html, /id="connectWallet"/);
     assert.match(html, /id="validatorForm"/);
     assert.match(html, /id="validatorId"/);
+    assert.match(html, /id="recentBlocks"/);
+    assert.match(html, /id="blocksStatus"/);
     assert.doesNotMatch(html, /id="sendPrivateKey"|id="sendConfirm"/);
     assert.match(html, /id="withdrawTarget"/);
     assert.match(javascriptSource, /withdrawTarget/);
@@ -410,6 +420,11 @@ test('uses GitHub OAuth and signed, secure session cookies', async t => {
     assert.equal(response.status, 200);
     const body = await response.json();
     const { sessionExpiresAt, ...admin } = body.admin;
+    assert.equal(body.recentBlocks.length, 10);
+    assert.equal(body.recentBlocks[0].number, 16);
+    assert.equal(body.recentBlocks[0].transactionCount, 2);
+    assert.equal(body.recentBlocks[0].timestamp, 1700000000);
+    assert.equal(body.recentBlocksError, null);
     assert.deepEqual(admin, {
       authenticationDisabled: false,
       canSetTargetAddress: true,
